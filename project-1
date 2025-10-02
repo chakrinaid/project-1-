@@ -1,0 +1,168 @@
+import java.util.*;
+
+class ChargingSlot {
+    int id;
+    boolean available;
+
+    public ChargingSlot(int id) {
+        this.id = id;
+        this.available = true;
+    }
+
+    public boolean isAvailable() {
+        return available;
+    }
+
+    public void setAvailable(boolean available) {
+        this.available = available;
+    }
+}
+
+class Booking {
+    int slotId;
+    String userName;
+    double kWhUsed;
+    int minutesUsed;
+    double cost;
+
+    public Booking(int slotId, String userName, double kWhUsed, int minutesUsed, double cost) {
+        this.slotId = slotId;
+        this.userName = userName;
+        this.kWhUsed = kWhUsed;
+        this.minutesUsed = minutesUsed;
+        this.cost = cost;
+    }
+
+    public void print() {
+        System.out.println("User: " + userName + ", Slot: " + slotId +
+                ", kWh Used: " + kWhUsed + ", Time: " + minutesUsed +
+                " mins, Cost: ₹" + cost);
+    }
+}
+
+class ChargingStationManager {
+    List<ChargingSlot> slots;
+    List<Booking> bookings;
+    final double RATE_PER_KWH = 10.0;
+    final double RATE_PER_MIN = 1.0;
+
+    public ChargingStationManager(int numSlots) {
+        slots = new ArrayList<>();
+        bookings = new ArrayList<>();
+        for (int i = 1; i <= numSlots; i++) {
+            slots.add(new ChargingSlot(i));
+        }
+    }
+
+    public void showAvailableSlots() {
+        System.out.println("Available Charging Slots:");
+        for (ChargingSlot slot : slots) {
+            if (slot.isAvailable()) {
+                System.out.println("Slot ID: " + slot.id);
+            }
+        }
+    }
+
+    public void bookSlot(int slotId, String user, double kWh, int minutes) {
+        if (slotId < 1 || slotId > slots.size()) {
+            System.out.println("Invalid slot ID.");
+            return;
+        }
+        ChargingSlot slot = slots.get(slotId - 1);
+        if (!slot.isAvailable()) {
+            System.out.println("Slot is already booked.");
+            return;
+        }
+
+        double cost = (kWh * RATE_PER_KWH) + (minutes * RATE_PER_MIN);
+        Booking booking = new Booking(slotId, user, kWh, minutes, cost);
+        bookings.add(booking);
+        slot.setAvailable(false);
+
+        System.out.println("Booking successful. Cost: ₹" + cost);
+    }
+
+    public void cancelBooking(int slotId, String user) {
+        Booking toRemove = null;
+        for (Booking b : bookings) {
+            if (b.slotId == slotId && b.userName.equals(user)) {
+                toRemove = b;
+                break;
+            }
+        }
+
+        if (toRemove != null) {
+            bookings.remove(toRemove);
+            slots.get(slotId - 1).setAvailable(true);
+            System.out.println("Booking cancelled successfully.");
+        } else {
+            System.out.println("Booking not found.");
+        }
+    }
+
+    public void generateReport() {
+        System.out.println("=== Usage Report ===");
+        if (bookings.isEmpty()) {
+            System.out.println("No bookings yet.");
+        } else {
+            for (Booking b : bookings) {
+                b.print();
+            }
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        ChargingStationManager manager = new ChargingStationManager(5);
+        Scanner sc = new Scanner(System.in);
+
+        while (true) {
+            System.out.println("\n=== EV Charging Station Menu ===");
+            System.out.println("1. Show Available Slots");
+            System.out.println("2. Book Slot");
+            System.out.println("3. Cancel Booking");
+            System.out.println("4. Generate Usage Report");
+            System.out.println("5. Exit");
+            System.out.print("Choose an option: ");
+
+            int choice = sc.nextInt();
+            sc.nextLine(); // Clear newline
+
+            switch (choice) {
+                case 1:
+                    manager.showAvailableSlots();
+                    break;
+                case 2:
+                    System.out.print("Enter Slot ID to book: ");
+                    int slotId = sc.nextInt();
+                    sc.nextLine();
+                    System.out.print("Enter your name: ");
+                    String user = sc.nextLine();
+                    System.out.print("Enter kWh used: ");
+                    double kWh = sc.nextDouble();
+                    System.out.print("Enter charging time (in minutes): ");
+                    int minutes = sc.nextInt();
+                    manager.bookSlot(slotId, user, kWh, minutes);
+                    break;
+                case 3:
+                    System.out.print("Enter Slot ID to cancel: ");
+                    int cancelSlot = sc.nextInt();
+                    sc.nextLine();
+                    System.out.print("Enter your name: ");
+                    String cancelUser = sc.nextLine();
+                    manager.cancelBooking(cancelSlot, cancelUser);
+                    break;
+                case 4:
+                    manager.generateReport();
+                    break;
+                case 5:
+                    System.out.println("Exiting system. Goodbye!");
+                    sc.close();
+                    return;
+                default:
+                    System.out.println("Invalid choice. Try again.");
+            }
+        }
+    }
+}
